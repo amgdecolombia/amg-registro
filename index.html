@@ -661,7 +661,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbwRjoBCzwkm7vRDN4AZuFjapEbDHiUD1Yo3Y7wnuLEDyaaIh_nWoaUZ-niDrx5jCMqM/exec';
+var SU='https://script.google.com/macros/s/AKfycbxzk8XWlSemq_3C39xLa6-oN96shQY2EPSOd8Pi_MNavylqmqXg4qZv7AnWPLg7nWvo/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -1009,7 +1009,15 @@ async function doSend(correo,vehiculo){
     var fpR;
     try{ fpR=await fetch(fpUrl, fpCtrl?{signal:fpCtrl.signal}:{}); } finally { if(fpTmr)clearTimeout(fpTmr); }
     var fpD=JSON.parse(await fpR.text());
-    if(fpD.status==='ok'&&fpD.alerta){
+    _ofrecerLlave=(fpD.status==='ok'&&!fpD.alerta&&fpD.ofrecerLlave)?{correo:correo,did:payload.deviceId,tipo:payload.deviceTipo,det:payload.deviceDetalle}:null;
+    var llaveOk='';
+    if(fpD.status==='ok'&&fpD.alerta&&fpD.llave){
+      // Su equipo principal con la llave activada: se valida con la huella, cara o PIN del equipo, sin foto
+      sb.textContent='Confirma con tu huella...';
+      llaveOk=await usarLlaveEquipo(fpD.llave);
+      if(llaveOk)payload.llaveId=llaveOk;
+    }
+    if(fpD.status==='ok'&&fpD.alerta&&!llaveOk){
       sb.disabled=false;sb.textContent='Registrar';
       solicitarFotoVerificacion(payload,function(p){
         var sb2=document.getElementById('sbtn');
@@ -1074,6 +1082,48 @@ async function doSend(correo,vehiculo){
   document.getElementById('ovSub').textContent=subs[tipo]||'Registro enviado.';
   document.getElementById('ovTime').textContent=ahora();
   document.getElementById('ov').classList.add('on');
+  if(_ofrecerLlave){var oL=_ofrecerLlave;_ofrecerLlave=null;setTimeout(function(){ofrecerLlaveEquipo(oL);},1600);}
+}
+
+// ═══ Llave del equipo: huella, cara o PIN del propio celular o computador ═══
+var _ofrecerLlave=null;
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function deb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+async function llaveDisponible(){try{return !!(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}catch(e){return false;}}
+async function usarLlaveEquipo(id){
+  try{
+    if(!(await llaveDisponible()))return '';
+    var c=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:deb64u(id)}],userVerification:'required',timeout:60000}});
+    return c?b64u(c.rawId):'';
+  }catch(e){return '';}
+}
+async function ofrecerLlaveEquipo(o){
+  try{
+    if(!o||!o.did||!(await llaveDisponible()))return;
+    var k='amg_llave_no_'+o.correo,t=0;try{t=+localStorage.getItem(k)||0;}catch(e){}
+    if(t&&Date.now()-t<30*86400000)return;
+    var esPc=o.tipo==='Computador',eq=esPc?'este computador':'este celular';
+    var m=document.getElementById('llaveEquipo');
+    if(!m){m=document.createElement('div');m.id='llaveEquipo';m.className='crm';document.body.appendChild(m);}
+    m.innerHTML='<div class="crmc"><div class="crmh"><span>&#128272;</span><div><small>Opcional</small><b>Activa la huella de '+eq+'</b></div></div>'+
+      '<div class="crmb">Si tu navegador o una app de limpieza borra los datos, te reconoceremos con la huella, la cara o el PIN de '+eq+' y no tendras que tomarte una foto.<br><br>Solo funciona en '+eq+', que es tu equipo registrado, y solo para ti.</div>'+
+      '<button id="llaveSi">Activar</button><button class="sec" id="llaveNo">Ahora no</button></div>';
+    m.style.display='flex';
+    document.getElementById('llaveNo').onclick=function(){m.style.display='none';try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
+    document.getElementById('llaveSi').onclick=async function(){
+      var b=this;b.disabled=true;b.textContent='Confirma con tu huella...';
+      try{
+        var c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'AMG Registro'},
+          user:{id:crypto.getRandomValues(new Uint8Array(16)),name:o.correo,displayName:o.correo},
+          pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+          authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+        var r=await fetch(SU+'?action=registrarLlave&email='+encodeURIComponent(o.correo)+'&did='+encodeURIComponent(o.did)+'&tipo='+encodeURIComponent(o.tipo||'')+'&det='+encodeURIComponent(o.det||'')+'&cred='+encodeURIComponent(b64u(c.rawId)));
+        var d=JSON.parse(await r.text());
+        m.querySelector('.crmb').innerHTML=d.status==='ok'?'<b>Listo.</b> La huella de '+eq+' quedo activada.':'No se pudo activar: '+String(d.message||d.msg||'intenta mas tarde').replace(/[<>]/g,'');
+        b.style.display='none';var n=document.getElementById('llaveNo');n.textContent='Cerrar';n.onclick=function(){m.style.display='none';};
+      }catch(e){b.disabled=false;b.textContent='Activar';m.querySelector('.crmb').innerHTML='No se completo la activacion. Puedes intentarlo en tu proximo registro.';}
+    };
+  }catch(e){}
 }
 
 var _photoStream=null,_photoDataUrl=null,_pendingPayload2=null,_pendingCb=null;
