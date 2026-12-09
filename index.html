@@ -269,7 +269,9 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
       </div>
       <div class="xtra" id="xComp">
         <div class="fg"><label class="lbl">Jefe directo que aprueba</label><div class="sw"><select class="fs" id="fApComp"><option value="">Selecciona...</option></select></div></div>
-        <div class="fg"><label class="lbl">Fecha solicitada</label><input class="fi" type="date" id="fFechaComp"></div>
+        <div class="fg"><label class="lbl">Desde</label><input class="fi" type="date" id="fFechaComp" onchange="calcComp()"></div>
+        <div class="fg"><label class="lbl">Hasta <span style="font-weight:400;text-transform:none;letter-spacing:0">(si es un solo dia, deja la misma fecha o vacio)</span></label><input class="fi" type="date" id="fFechaCompFin" onchange="calcComp()"></div>
+        <div id="compNotice" class="notice" style="display:none"></div>
         <div class="fg"><label class="lbl">Motivo</label><textarea class="fi" id="fMotivoComp" placeholder="Explica brevemente..."></textarea></div>
         <div class="notice">La solicitud sera revisada y te notificaremos por correo.</div>
       </div>
@@ -661,7 +663,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbynbfvdVsaQYoH91BlPp2iKFbMmKK9v0aENqQ6jMg_CxciozKQHmiLufFk27sV9TwPE/exec';
+var SU='https://script.google.com/macros/s/AKfycbyQXeXGAOfTvpedLIrkJl0p0yHhDflH8VreRJOUDG9MoRk7maEiP_kerCX84-wuGx-F/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -868,6 +870,27 @@ function setTipoInt(v){
   if(v==='perm'){llenarPermEmp();calcPerm();}
 }
 
+/* ── COMPENSATORIOS: uno o varios dias habiles en una sola solicitud ── */
+var FEST_CO=['2026-01-01','2026-01-12','2026-03-23','2026-04-02','2026-04-03','2026-05-01','2026-05-18','2026-06-08','2026-06-15','2026-07-20','2026-08-07','2026-08-17','2026-10-12','2026-11-02','2026-11-16','2026-12-08','2026-12-25','2027-01-01','2027-01-11'];
+function diasCompSel(){
+  var ini=document.getElementById('fFechaComp').value,fin=document.getElementById('fFechaCompFin').value||ini,out=[];
+  if(!ini||fin<ini)return out;
+  for(var d=new Date(ini+'T12:00:00');;d.setDate(d.getDate()+1)){
+    var s=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    if(s>fin||out.length>31)break;
+    if(d.getDay()!==0&&d.getDay()!==6&&FEST_CO.indexOf(s)<0)out.push(s);
+  }
+  return out;
+}
+function calcComp(){
+  var el=document.getElementById('compNotice'),ini=document.getElementById('fFechaComp').value,fin=document.getElementById('fFechaCompFin').value;
+  if(!ini){el.style.display='none';return;}
+  if(fin&&fin<ini){el.className='notice warn';el.textContent='La fecha "Hasta" debe ser igual o posterior a "Desde".';el.style.display='block';return;}
+  var n=diasCompSel().length;el.style.display='block';
+  if(!n){el.className='notice warn';el.textContent='Ese rango no tiene dias habiles (fines de semana o festivos).';return;}
+  el.className='notice';el.textContent=n===1?'1 dia habil solicitado.':n+' dias habiles solicitados en una sola solicitud. Tu jefe los vera dia por dia.';
+}
+
 /* ── VACACIONES ── */
 function calcVac(){
   var ini=document.getElementById('fVacIni').value;
@@ -945,6 +968,7 @@ async function enviar(){
   if(!tipo){alert('Selecciona que necesitas registrar.');return;}
   if(tipo==='ot'&&(!gv('fApOt')||!gv('fFechaOt')||!gv('fHoraIni')||!gv('fHoraFin'))){alert('Tiempo extra: completa director, fecha y horario.');return;}
   if(tipo==='comp'&&(!gv('fApComp')||!gv('fFechaComp'))){alert('Compensatorio: selecciona director y fecha.');return;}
+  if(tipo==='comp'&&!diasCompSel().length){alert('Compensatorio: el rango elegido no tiene dias habiles o la fecha "Hasta" es anterior a "Desde".');return;}
   if(tipo==='fest'&&(!gv('fApFest')||!gv('fFechaFest'))){alert('Festivo: selecciona director y fecha.');return;}
   if(tipo==='vac'&&(!gv('fApVac')||!gv('fVacIni')||!gv('fVacFin'))){alert('Vacaciones: completa director y fechas.');return;}
   if(tipo==='perm'){
@@ -991,7 +1015,7 @@ async function doSend(correo,vehiculo){
     permDesde:gv('fPermDesde'),permHasta:gv('fPermHasta')||gv('fPermDesde'),
     permHoraIni:gv('fPermHIni'),permHoraFin:gv('fPermHFin'),
     soporte:(tipo==='perm'&&_soportePerm)?{nombre:_soportePerm.nombre,mime:_soportePerm.mime,b64:_soportePerm.b64}:null,
-    fechaComp:gv('fFechaComp'),fechaFest:gv('fFechaFest'),
+    fechaComp:gv('fFechaComp'),fechaCompFin:gv('fFechaCompFin')||gv('fFechaComp'),fechaFest:gv('fFechaFest'),
     horaFestIni:gv('fFestIni'),horaFestFin:gv('fFestFin'),
     fechaInicio:gv('fVacIni'),fechaFin:gv('fVacFin'),
     tipoMarcaje:gv('fTipoMarcaje'),fechaMarcaje:gv('fFechaMarcaje'),
