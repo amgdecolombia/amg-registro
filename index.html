@@ -146,6 +146,11 @@ textarea.fi{resize:none;height:60px;font-size:13px;}
   font-family:inherit;font-size:13px;cursor:pointer;color:#6B7280;}
 .footer{font-size:10px;color:rgba(255,255,255,.4);
   text-align:center;margin-top:12px;font-family:monospace;}
+.rolveh{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rolveh button{border:1.5px solid #E5E7EB;background:rgba(255,255,255,.86);border-radius:12px;padding:10px 8px;font-family:inherit;cursor:pointer;text-align:center}
+.rolveh button b{display:block;font-size:13.5px;color:#0F172A}.rolveh button span{display:block;font-size:11px;color:#64748B;margin-top:1px}
+.rolveh button.on{border-color:#0A3D47;background:#0A3D47}.rolveh button.on b,.rolveh button.on span{color:#fff}
+#extraPrev{margin-top:8px}
 </style>
 <style id="estiloVidrio">
 /* Estilo vidrio con colores corporativos. Para quitarlo basta con borrar este bloque. */
@@ -205,13 +210,20 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
       <div class="fg">
         <label class="lbl">Vehiculo asignado</label>
         <div class="sw">
-          <select class="fs" id="fVehiculo">
+          <select class="fs" id="fVehiculo" onchange="rolVehVer()">
             <option value="">Selecciona...</option>
             <option>Nissan Frontier &mdash; IKT-256</option>
             <option>Nissan Frontier &mdash; LOQ-838</option>
             <option>Toyota Hilux &mdash; PMT-363</option>
             <option value="Sin vehiculo asignado">Sin vehiculo asignado</option>
           </select>
+        </div>
+      </div>
+      <div class="fg" id="rolVehWrap" style="display:none">
+        <label class="lbl">En el vehiculo vas</label>
+        <div class="rolveh">
+          <button type="button" id="rolCond" onclick="rolVehSel('Conductor')"><b>Manejando</b><span>piloto</span></button>
+          <button type="button" id="rolAcom" onclick="rolVehSel('Acompanante')"><b>De acompanante</b><span>copiloto</span></button>
         </div>
       </div>
       <div class="fg">
@@ -257,13 +269,14 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
       </div>
       <div class="xtra" id="xOt">
         <div class="fg"><label class="lbl">Jefe directo que aprueba</label><div class="sw"><select class="fs" id="fApOt"><option value="">Selecciona...</option></select></div></div>
-        <div class="fg"><label class="lbl">Fecha del tiempo extra</label><input class="fi" type="date" id="fFechaOt"></div>
+        <div class="fg"><label class="lbl">Fecha del tiempo extra</label><input class="fi" type="date" id="fFechaOt" onchange="previewExtra()"></div>
         <div class="fg"><label class="lbl">Horario</label>
           <div class="tg">
-            <div><div class="tg-lbl">Hora inicio</div><input class="fi" type="time" id="fHoraIni"></div>
-            <div><div class="tg-lbl">Hora fin</div><input class="fi" type="time" id="fHoraFin"></div>
+            <div><div class="tg-lbl">Hora inicio</div><input class="fi" type="time" id="fHoraIni" onchange="previewExtra()"></div>
+            <div><div class="tg-lbl">Hora fin</div><input class="fi" type="time" id="fHoraFin" onchange="previewExtra()"></div>
           </div>
         </div>
+        <div id="extraPrev" class="notice" style="display:none"></div>
         <div class="fg"><label class="lbl">Motivo</label><textarea class="fi" id="fMotivoOt" placeholder="Describe brevemente..."></textarea></div>
         <div class="notice">La solicitud sera revisada y te notificaremos por correo.</div>
       </div>
@@ -663,7 +676,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbw71pB4eN3YAeJxKMnIYGBvJ87jqneT0t1erRpjG8kjjdXmecfg6fRrxa96LX9dvMAM/exec';
+var SU='https://script.google.com/macros/s/AKfycbx9vEp3HRFOg6bCVe0p6dAie39_6oO53OsXcgpRE7fYFTaDbPkHO-NHVq8OaNrV7YLo/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -929,9 +942,34 @@ function calcHrs(ini,fin){
   var ih=parseInt(ini.split(':')[0]),im=parseInt(ini.split(':')[1]);
   var fh=parseInt(fin.split(':')[0]),fm=parseInt(fin.split(':')[1]);
   var d=((fh*60+fm)-(ih*60+im))/60;
-  return d>0?Math.round(d*100)/100+' hrs':'';
+  if(d<=0)d+=24;
+  return d>0&&d<=20?Math.round(d*100)/100+' hrs':'';
 }
 
+
+/* ── Piloto o copiloto: solo cuando eligen un vehiculo ── */
+var rolVeh='';
+function rolVehVer(){
+  var v=gv('fVehiculo'),w=document.getElementById('rolVehWrap');if(!w)return;
+  var con=v&&v!=='Sin vehiculo asignado';w.style.display=con?'':'none';
+  if(!con){rolVeh='';rolVehPintar();}
+}
+function rolVehSel(r){rolVeh=r;rolVehPintar();}
+function rolVehPintar(){var a=document.getElementById('rolCond'),b=document.getElementById('rolAcom');if(a)a.classList.toggle('on',rolVeh==='Conductor');if(b)b.classList.toggle('on',rolVeh==='Acompanante');}
+setTimeout(rolVehVer,600);
+/* ── Tiempo extra: muestra cuantas horas son extra reales segun el horario de ese dia ── */
+var _prevTE=0;
+function previewExtra(){
+  var box=document.getElementById('extraPrev');if(!box)return;
+  var c=document.getElementById('fEmail').value.trim().toLowerCase();if(typeof aliasDB!=='undefined'&&aliasDB[c])c=aliasDB[c];
+  var f=gv('fFechaOt'),a=gv('fHoraIni'),b=gv('fHoraFin');
+  if(!c||!f||!a||!b){box.style.display='none';return;}
+  var tk=++_prevTE;box.style.display='';box.textContent='Revisando tu horario de ese dia...';
+  fetch(SU+'?action=previewExtra&correo='+encodeURIComponent(c)+'&fecha='+f+'&ini='+encodeURIComponent(a)+'&fin='+encodeURIComponent(b)+'&t='+Date.now())
+    .then(function(r){return r.json();}).then(function(d){if(tk!==_prevTE)return;
+      if(d&&d.texto){box.innerHTML=(d.horas!==''?'<b>Horas extra que se van a solicitar: '+d.horas+' h.</b><br>':'')+d.texto.replace(/</g,'&lt;');}else box.style.display='none';})
+    .catch(function(){if(tk===_prevTE)box.style.display='none';});
+}
 /* ── SEND ── */
 function gpsFresco(){
   return new Promise(function(res){
@@ -966,6 +1004,7 @@ async function enviar(){
   }
   // vehiculo opcional
   if(!tipo){alert('Selecciona que necesitas registrar.');return;}
+  if((tipo==='in'||tipo==='out')&&vehiculo&&vehiculo!=='Sin vehiculo asignado'&&!rolVeh){alert('Indica si vas manejando o de acompanante en el vehiculo.');return;}
   if(tipo==='ot'&&(!gv('fApOt')||!gv('fFechaOt')||!gv('fHoraIni')||!gv('fHoraFin'))){alert('Tiempo extra: completa director, fecha y horario.');return;}
   if(tipo==='comp'&&(!gv('fApComp')||!gv('fFechaComp'))){alert('Compensatorio: selecciona director y fecha.');return;}
   if(tipo==='comp'&&!diasCompSel().length){alert('Compensatorio: el rango elegido no tiene dias habiles o la fecha "Hasta" es anterior a "Desde".');return;}
@@ -1003,7 +1042,7 @@ async function doSend(correo,vehiculo){
   var devInfo={tipo:'',detalle:'',id:''};
   try{devInfo=await infoDispositivo();}catch(eDv){}
   var payload={deviceFingerprint:deviceFp,deviceTipo:devInfo.tipo,deviceDetalle:devInfo.detalle,deviceId:devInfo.id,
-    email:correo,vehiculo:vehiculo,tipo:tipoLabel,clientTimestamp:clientTimestamp,
+    email:correo,vehiculo:vehiculo,rolVehiculo:(vehiculo&&vehiculo!=='Sin vehiculo asignado')?rolVeh:'',tipo:tipoLabel,clientTimestamp:clientTimestamp,
     idMarcaje:'MK'+Date.now().toString(36)+Math.random().toString(36).slice(2,9),
     aprobador:aprobadorNombre,aprobadorEmail:aprobadorEmail,
     fechaOT:gv('fFechaOt'),horaInicioExtra:gv('fHoraIni'),horaFinExtra:gv('fHoraFin'),
