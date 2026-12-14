@@ -265,6 +265,7 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
             <option value="vac">Solicitud de vacaciones</option>
             <option value="corr">Correccion de marcaje</option>
             <option value="perm">Solicitud de permiso</option>
+            <option value="incap">Incapacidad medica</option>
           </select>
         </div>
       </div>
@@ -307,6 +308,17 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
         <div class="fg"><label class="lbl">Fecha fin</label><input class="fi" type="date" id="fVacFin" onchange="calcVac()"></div>
         <div id="vacNotice" class="notice" style="display:none"></div>
         <div class="fg"><label class="lbl">Motivo (opcional)</label><textarea class="fi" id="fMotivoVac" placeholder="Opcional..."></textarea></div>
+        <div class="fg"><label class="lbl">Formato de vacaciones firmado (obligatorio)</label>
+          <div style="border:1.5px solid #A7F3D0;background:#ECFDF5;border-radius:12px;padding:12px 14px">
+            <div style="font-size:12.5px;color:#065F46;line-height:1.45;margin-bottom:10px"><b>1.</b> Descarga el formato con tus datos. <b>2.</b> Firmalo tu, tu jefe directo y Gestion Humana. <b>3.</b> Tomale una foto o escanealo y adjuntalo aqui.</div>
+            <button type="button" id="btnFormatoVac" onclick="descargarFormatoVac()" style="width:100%;padding:11px 14px;border:none;border-radius:10px;background:#065F46;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Descargar formato de vacaciones</button>
+            <label for="fVacSoporte" style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;border:1.5px dashed #6EE7B7;border-radius:10px;background:#fff;cursor:pointer">
+              <span style="font-size:20px">&#128206;</span><span id="vacSopTxt" style="font-size:13px;color:#065F46;font-weight:600">Adjunta el formato firmado</span>
+            </label>
+            <input type="file" id="fVacSoporte" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none" onchange="soporteVacElegido(this)">
+            <button type="button" id="vacSopQuitar" onclick="quitarSoporteVac()" style="display:none;margin-top:6px;padding:5px 11px;border-radius:7px;border:1px solid #E5E7EB;background:#fff;color:#6B7280;font-size:11px;cursor:pointer">Quitar archivo</button>
+          </div>
+        </div>
         <div class="notice">Limite legal: 15 dias habiles. Te notificaremos por correo.</div>
       </div>
       <div class="xtra" id="xPerm">
@@ -342,6 +354,26 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
           <button type="button" id="permSopQuitar" onclick="quitarSoporte()" style="display:none;margin-top:6px;padding:5px 11px;border-radius:7px;border:1px solid #E5E7EB;background:#fff;color:#6B7280;font-size:11px;cursor:pointer">Quitar archivo</button>
         </div>
         <div class="notice">Tu jefe directo lo revisa primero y luego pasa a Gestion Humana para la aprobacion final. Te notificaremos por correo.</div>
+      </div>
+      <div class="xtra" id="xIncap">
+        <div class="fg"><label class="lbl">Jefe directo (se le informa)</label><div class="sw"><select class="fs" id="fApIncap"><option value="">Selecciona...</option></select></div></div>
+        <div class="fg"><label class="lbl">Desde</label><input class="fi" type="date" id="fIncDesde" onchange="calcIncap()"></div>
+        <div class="fg"><label class="lbl">Hasta</label><input class="fi" type="date" id="fIncHasta" onchange="calcIncap()"></div>
+        <div id="incNotice" class="notice" style="display:none"></div>
+        <div class="fg"><label class="lbl">Entidad que la expide (EPS o ARL)</label><input class="fi" type="text" id="fIncEntidad" maxlength="80" placeholder="Ejemplo: Nueva EPS, Sura ARL"></div>
+        <div class="fg"><label class="lbl">Numero de la incapacidad (opcional)</label><input class="fi" type="text" id="fIncNumero" maxlength="40"></div>
+        <div class="fg"><label class="lbl">Es una prorroga de una incapacidad anterior?</label><div class="sw"><select class="fs" id="fIncProrroga"><option value="No">No</option><option value="Si">Si</option></select></div></div>
+        <div class="fg"><label class="lbl">Soporte de la incapacidad (obligatorio)</label>
+          <label for="fIncSoporte" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px dashed #FCA5A5;border-radius:10px;background:#FEF2F2;cursor:pointer">
+            <span style="font-size:20px">&#128206;</span>
+            <span id="incSopTxt" style="font-size:13px;color:#991B1B;font-weight:600">Adjunta el certificado de incapacidad de la EPS o la ARL</span>
+          </label>
+          <input type="file" id="fIncSoporte" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none" onchange="soporteIncElegido(this)">
+          <div style="font-size:11px;color:#6B7280;margin-top:5px">PDF, JPG o PNG de hasta 5 MB. Por tratarse de informacion de salud, el soporte solo lo ve Gestion Humana; tu jefe solo ve las fechas.</div>
+          <button type="button" id="incSopQuitar" onclick="quitarSoporteInc()" style="display:none;margin-top:6px;padding:5px 11px;border-radius:7px;border:1px solid #E5E7EB;background:#fff;color:#6B7280;font-size:11px;cursor:pointer">Quitar archivo</button>
+        </div>
+        <div class="fg"><label class="lbl">Observaciones (opcional)</label><textarea class="fi" id="fMotivoIncap" placeholder="No escribas diagnosticos ni detalles de salud, solo lo que Gestion Humana deba saber"></textarea></div>
+        <div class="notice">La incapacidad no necesita aprobacion de tu jefe: se le informa y Gestion Humana valida el soporte. Te notificaremos por correo.</div>
       </div>
       <div class="xtra" id="xCorr">
         <div class="fg"><label class="lbl">Jefe directo que revisa</label><div class="sw"><select class="fs" id="fApCorr"><option value="">Selecciona...</option></select></div></div>
@@ -677,7 +709,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbywXzM3g4V9RyZF5hGA3Yw6GcDQ6k9wk9msP8vkyoy4Y9Moqeaotgso5JfOoplapXUA/exec';
+var SU='https://script.google.com/macros/s/AKfycbzRGq_Lak46XYufAb-5H6irZgq8HLc-C31pxjDtv2p73EyXt6wh5LWwwh6p183QH7G6/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -757,7 +789,7 @@ function cargarDatos(){
     .then(function(r){return r.json();})
     .then(function(d){
       directoresDB=d.directores||[];
-      var sels=['fApOt','fApComp','fApFest','fApVac','fApCorr','fApPerm'];
+      var sels=['fApOt','fApComp','fApFest','fApVac','fApCorr','fApPerm','fApIncap'];
       sels.forEach(function(id){
         var el=document.getElementById(id);if(!el)return;
         el.innerHTML='<option value="">Selecciona tu jefe directo...</option>';
@@ -776,7 +808,7 @@ function cargarDatos(){
         {email:'jespinosa@amgdecolombia.com',nombre:'Javier Espinosa'},
         {email:'srubiano@amgdecolombia.com',nombre:'Sergio Rubiano'}
       ];
-      var sels=['fApOt','fApComp','fApFest','fApVac','fApCorr','fApPerm'];
+      var sels=['fApOt','fApComp','fApFest','fApVac','fApCorr','fApPerm','fApIncap'];
       sels.forEach(function(id){
         var el=document.getElementById(id);if(!el)return;
         el.innerHTML='<option value="">Selecciona tu jefe directo...</option>';
@@ -836,12 +868,12 @@ function entendidoComunicadoRegistro(){
 
 /* ── TIPO SELECTION ── */
 function resetTipo(){
-  if(typeof quitarSoporte==='function'&&document.getElementById('permSopTxt'))quitarSoporte();
+  if(typeof quitarSoporte==='function'&&document.getElementById('permSopTxt'))quitarSoporte();if(typeof quitarSoporteInc==='function')quitarSoporteInc();if(typeof quitarSoporteVac==='function')quitarSoporteVac();
   tipo=null;
   document.getElementById('btnIn').classList.remove('on');
   document.getElementById('btnOut').classList.remove('on');
   document.getElementById('solSel').value='';
-  ['xOt','xComp','xFest','xVac','xCorr','xPerm'].forEach(function(id){
+  ['xOt','xComp','xFest','xVac','xCorr','xPerm','xIncap'].forEach(function(id){
     document.getElementById(id).classList.remove('on');
   });
   document.getElementById('sbtn').style.display='none';
@@ -859,8 +891,8 @@ function setTipo(v){
 }
 function setTipoInt(v){
   tipo=v;
-  ['xOt','xComp','xFest','xVac','xCorr'].forEach(function(id){
-    document.getElementById(id).classList.remove('on');
+  ['xOt','xComp','xFest','xVac','xCorr','xPerm','xIncap'].forEach(function(id){
+    var xe=document.getElementById(id);if(xe)xe.classList.remove('on');
   });
   var sb=document.getElementById('sbtn');
   var labels={
@@ -871,14 +903,15 @@ function setTipoInt(v){
     'fest':'Registrar festivo trabajado',
     'vac':'Enviar solicitud de vacaciones',
     'corr':'Enviar solicitud de correccion de marcaje',
-    'perm':'Enviar solicitud de permiso'
+    'perm':'Enviar solicitud de permiso',
+    'incap':'Registrar incapacidad'
   };
   sb.textContent=labels[v]||'Enviar';
   sb.style.display='block';
   if(v==='in'){sb.className='sbtn c-in';document.getElementById('btnIn').classList.add('on');document.getElementById('btnOut').classList.remove('on');}
   else if(v==='out'){sb.className='sbtn c-out';document.getElementById('btnOut').classList.add('on');document.getElementById('btnIn').classList.remove('on');}
   else{sb.className='sbtn c-sol';document.getElementById('btnIn').classList.remove('on');document.getElementById('btnOut').classList.remove('on');}
-  var xMap={ot:'xOt',comp:'xComp',fest:'xFest',vac:'xVac',corr:'xCorr',perm:'xPerm'};
+  var xMap={ot:'xOt',comp:'xComp',fest:'xFest',vac:'xVac',corr:'xCorr',perm:'xPerm',incap:'xIncap'};
   if(xMap[v])document.getElementById(xMap[v]).classList.add('on');
   if(v==='vac')calcVac();
   if(v==='perm'){llenarPermEmp();calcPerm();}
@@ -1024,10 +1057,16 @@ async function enviar(){
   if(tipo==='comp'&&!diasCompSel().length){alert('Compensatorio: el rango elegido no tiene dias habiles o la fecha "Hasta" es anterior a "Desde".');return;}
   if(tipo==='fest'&&(!gv('fApFest')||!gv('fFechaFest'))){alert('Festivo: selecciona director y fecha.');return;}
   if(tipo==='vac'&&(!gv('fApVac')||!gv('fVacIni')||!gv('fVacFin'))){alert('Vacaciones: completa director y fechas.');return;}
+  if(tipo==='vac'&&!_soporteVac){alert('Vacaciones: adjunta el formato de vacaciones firmado por ti, tu jefe directo y Gestion Humana. Lo puedes descargar con el boton verde.');return;}
   if(tipo==='perm'){
     if(!gv('fPermEmp')||!gv('fApPerm')||!gv('fPermTipo')||!gv('fPermDesde')){alert('Permiso: completa colaborador, jefe directo, tipo y fecha.');return;}
     if(gv('fPermMod')==='horas'&&(!gv('fPermHIni')||!gv('fPermHFin'))){alert('Permiso: indica el horario del permiso.');return;}
     if(gv('fPermHasta')&&gv('fPermHasta')<gv('fPermDesde')){alert('Permiso: la fecha final no puede ser anterior a la inicial.');return;}
+  }
+  if(tipo==='incap'){
+    if(!gv('fApIncap')||!gv('fIncDesde')){alert('Incapacidad: completa jefe directo y fecha de inicio.');return;}
+    if(gv('fIncHasta')&&gv('fIncHasta')<gv('fIncDesde')){alert('Incapacidad: la fecha final no puede ser anterior a la inicial.');return;}
+    if(!_soporteInc){alert('Incapacidad: adjunta el soporte expedido por la EPS o la ARL.');return;}
   }
   if(tipo==='corr'&&(!gv('fApCorr')||!gv('fTipoMarcaje')||!gv('fFechaMarcaje')||!gv('fHoraInc')||!gv('fHoraCorr'))){alert('Correccion: completa todos los campos.');return;}
   if(tipo==='out'&&checkOT()){
@@ -1043,12 +1082,12 @@ async function doSend(correo,vehiculo){
     'in':'Entrada a turno','out':'Salida de turno','ot':'Tiempo extra',
     'comp':'Dia compensatorio','fest':'Festivo trabajado',
     'vac':'Solicitud de vacaciones','corr':'Correccion de marcaje',
-    'perm':'Solicitud de permiso'
+    'perm':'Solicitud de permiso','incap':'Incapacidad'
   };
   var tipoLabel=labels[tipo]||tipo;
   var aprobadorEmail=tipo==='ot'?gv('fApOt'):tipo==='comp'?gv('fApComp'):
     tipo==='fest'?gv('fApFest'):tipo==='vac'?gv('fApVac'):
-    tipo==='corr'?gv('fApCorr'):tipo==='perm'?gv('fApPerm'):'';
+    tipo==='corr'?gv('fApCorr'):tipo==='perm'?gv('fApPerm'):tipo==='incap'?gv('fApIncap'):'';
   var aprobadorNombre='';
   directoresDB.forEach(function(d){if(d.email===aprobadorEmail)aprobadorNombre=d.nombre;});
   var clientTimestamp=new Date().toISOString();
@@ -1063,11 +1102,12 @@ async function doSend(correo,vehiculo){
     horasSolicitadas:calcHrs(gv('fHoraIni'),gv('fHoraFin')),
     motivo:tipo==='ot'?gv('fMotivoOt'):tipo==='comp'?gv('fMotivoComp'):
       tipo==='fest'?gv('fMotivoFest'):tipo==='vac'?gv('fMotivoVac'):
-      tipo==='corr'?gv('fMotivoCorr'):tipo==='perm'?gv('fMotivoPerm'):'',
+      tipo==='corr'?gv('fMotivoCorr'):tipo==='perm'?gv('fMotivoPerm'):tipo==='incap'?gv('fMotivoIncap'):'',
     permEmpleado:gv('fPermEmp'),tipoPermiso:gv('fPermTipo'),permModalidad:gv('fPermMod'),
     permDesde:gv('fPermDesde'),permHasta:gv('fPermHasta')||gv('fPermDesde'),
     permHoraIni:gv('fPermHIni'),permHoraFin:gv('fPermHFin'),
-    soporte:(tipo==='perm'&&_soportePerm)?{nombre:_soportePerm.nombre,mime:_soportePerm.mime,b64:_soportePerm.b64}:null,
+    soporte:(tipo==='perm'&&_soportePerm)?{nombre:_soportePerm.nombre,mime:_soportePerm.mime,b64:_soportePerm.b64}:((tipo==='incap'&&_soporteInc)?{nombre:_soporteInc.nombre,mime:_soporteInc.mime,b64:_soporteInc.b64}:((tipo==='vac'&&_soporteVac)?{nombre:_soporteVac.nombre,mime:_soporteVac.mime,b64:_soporteVac.b64}:null)),
+    tipoIncap:gv('fIncTipo'),incDesde:gv('fIncDesde'),incHasta:gv('fIncHasta')||gv('fIncDesde'),entidadIncap:gv('fIncEntidad'),numIncap:gv('fIncNumero'),prorrogaIncap:gv('fIncProrroga'),
     fechaComp:gv('fFechaComp'),fechaCompFin:gv('fFechaCompFin')||gv('fFechaComp'),fechaFest:gv('fFechaFest'),
     horaFestIni:gv('fFestIni'),horaFestFin:gv('fFestFin'),
     fechaInicio:gv('fVacIni'),fechaFin:gv('fVacFin'),
@@ -1303,7 +1343,7 @@ async function confirmarFoto(){
 
 async function enviarPayload(payload,sb){
   if(!navigator.onLine && payload && payload.soporte){
-    alert('Para enviar un permiso con soporte necesitas conexion. Conectate e intenta de nuevo, o envialo sin el archivo.');
+    alert('Para enviar una solicitud con archivo adjunto necesitas conexion. Conectate e intenta de nuevo.');
     if(sb){sb.disabled=false;sb.textContent='Enviar solicitud de permiso';}
     return;
   }
@@ -1494,6 +1534,127 @@ function soporteElegido(inp){
     alert(e&&e.message?e.message:'No pudimos leer el archivo. Intenta con otro.');
     inp.value='';txt.textContent='Adjunta la cita medica, incapacidad o documento que justifique el permiso';
   });
+}
+/* ── Formato de vacaciones para firmas (PDF generado en el celular con los datos de la solicitud) ── */
+var _soporteVac=null;
+function soporteVacElegido(inp){
+  var f=inp.files&&inp.files[0],txt=document.getElementById('vacSopTxt'),q=document.getElementById('vacSopQuitar');
+  _soporteVac=null;
+  if(!f){quitarSoporteVac();return;}
+  var tipoOk=/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)||/\.(pdf|jpe?g|png)$/i.test(f.name);
+  if(!tipoOk){alert('El formato debe ser PDF, JPG o PNG.');inp.value='';return;}
+  if(f.size>5*1024*1024&&f.type==='application/pdf'){alert('El PDF supera los 5 MB. Toma una foto del formato firmado.');inp.value='';return;}
+  txt.textContent='Preparando '+f.name+'...';
+  prepararSoporte(f).then(function(s){_soporteVac=s;txt.textContent='✓ '+f.name+' ('+Math.round(s.bytes/1024)+' KB)';q.style.display='inline-block';})
+    .catch(function(e){alert(e&&e.message?e.message:'No pudimos leer el archivo. Intenta con otro.');quitarSoporteVac();});
+}
+function quitarSoporteVac(){
+  _soporteVac=null;var i=document.getElementById('fVacSoporte');if(i)i.value='';
+  var t=document.getElementById('vacSopTxt');if(t)t.textContent='Adjunta el formato firmado';
+  var q=document.getElementById('vacSopQuitar');if(q)q.style.display='none';
+}
+function cargarJsPDF(){
+  return new Promise(function(res,rej){
+    if(window.jspdf&&window.jspdf.jsPDF)return res(window.jspdf.jsPDF);
+    var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    sc.onload=function(){window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('sin jspdf'));};
+    sc.onerror=function(){rej(new Error('No pudimos generar el formato. Revisa tu conexion e intenta de nuevo.'));};
+    document.head.appendChild(sc);
+  });
+}
+function fechaLarga(iso){
+  if(!iso)return '';var M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var p=iso.split('-'),d=new Date(+p[0],+p[1]-1,+p[2],12);return D[d.getDay()]+' '+(+p[2])+' de '+M[+p[1]-1]+' de '+p[0];
+}
+function sumarDiaIso(iso,n){var p=iso.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n,12);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+async function descargarFormatoVac(){
+  var correo=dhCorreo(),ini=gv('fVacIni'),fin=gv('fVacFin'),jefeEm=gv('fApVac');
+  if(!correo){alert('Escribe primero tu correo corporativo.');return;}
+  if(!jefeEm||!ini||!fin){alert('Para generar el formato elige tu jefe directo y las fechas de inicio y fin.');return;}
+  if(fin<ini){alert('La fecha fin debe ser posterior al inicio.');return;}
+  var bt=document.getElementById('btnFormatoVac');bt.disabled=true;bt.textContent='Generando formato...';
+  try{
+    var jsPDF=await cargarJsPDF();
+    // Dias habiles y fecha de reintegro segun la jornada de la persona
+    var dh=await new Promise(function(res){var ult=null;dhPedir(ini,fin,function(r,real){ult=r;if(real)res(r);});setTimeout(function(){res(ult);},6000);});
+    var sig=await new Promise(function(res){var ult=null,a=sumarDiaIso(fin,1);dhPedir(a,sumarDiaIso(fin,10),function(r,real){ult=r;if(real)res(r);});setTimeout(function(){res(ult);},6000);});
+    var reintegro=(sig&&sig.dias&&sig.dias[0])||'';
+    var emp=(empleadosLista||[]).filter(function(x){return x.email===correo;})[0]||{};
+    var nombre=(emp.nombre||correo).toUpperCase(),jefe='';directoresDB.forEach(function(d){if(d.email===jefeEm)jefe=d.nombre;});
+    var hoy=new Date(),hoyIso=hoy.getFullYear()+'-'+('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2);
+    var cod='VAC '+hoyIso.replace(/-/g,'')+' '+nombre.split(/\s+/).map(function(w){return w[0]||'';}).join('').slice(0,4);
+    var doc=new jsPDF({unit:'mm',format:'letter'}),W=215.9,M=16,y=0;
+    var verde=[10,61,71],claro=[236,245,243],gris=[100,116,139],tinta=[15,23,42];
+    doc.setProperties({title:'Formato de vacaciones '+nombre,author:'AMG de Colombia SAS',creator:'App de registro AMG'});
+    // Encabezado
+    doc.setFillColor.apply(doc,verde);doc.rect(0,0,W,34,'F');
+    var logo=document.querySelector('.logo-box img');
+    if(logo&&logo.src&&logo.src.indexOf('data:image')===0){try{doc.setFillColor(255,255,255);doc.roundedRect(M,7,34,20,2,2,'F');var r=logo.naturalWidth&&logo.naturalHeight?logo.naturalWidth/logo.naturalHeight:1.6,lw=Math.min(30,16*r),lh=lw/r;doc.addImage(logo.src,logo.src.indexOf('png')>0?'PNG':'JPEG',M+17-lw/2,17-lh/2,lw,lh);}catch(le){}}
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('SOLICITUD Y AUTORIZACIÓN DE VACACIONES',M+40,16);
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text('AMG de Colombia SAS  |  Inmovimento SAS',M+40,22.5);doc.text('Código '+cod+'   Fecha de solicitud: '+fechaLarga(hoyIso),M+40,28);
+    y=44;
+    var seccion=function(t){doc.setFillColor.apply(doc,claro);doc.rect(M,y-5,W-2*M,8,'F');doc.setTextColor.apply(doc,verde);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(t,M+3,y);y+=9;};
+    var campo=function(lbl,val,x,w){doc.setTextColor.apply(doc,gris);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(lbl.toUpperCase(),x,y);doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','bold');doc.setFontSize(11);
+      var t=doc.splitTextToSize(val||'',w-2);doc.text(t.length?t[0]:'',x,y+5.5);doc.setDrawColor(203,213,225);doc.line(x,y+7.5,x+w-4,y+7.5);};
+    seccion('1. DATOS DEL COLABORADOR');
+    var c2=(W-2*M)/2;
+    campo('Nombre completo',nombre,M,c2*2);y+=13;
+    campo('Cédula',' ',M,c2);campo('Cargo',' ',M+c2,c2);y+=13;
+    campo('Correo corporativo',correo,M,c2);campo('Jefe directo',jefe,M+c2,c2);y+=16;
+    seccion('2. PERÍODO DE VACACIONES SOLICITADO');
+    campo('Fecha de inicio',fechaLarga(ini),M,c2);campo('Fecha de finalización',fechaLarga(fin),M+c2,c2);y+=13;
+    var c3=(W-2*M)/3;
+    campo('Días hábiles',dh?String(dh.n):'',M,c3);campo('Fecha de reintegro',reintegro?fechaLarga(reintegro):'',M+c3,c3*2);y+=13;
+    campo('Período de causación (año de servicio)','Del ____/____/______ al ____/____/______',M,c2*2);y+=12;
+    doc.setTextColor.apply(doc,gris);doc.setFont('helvetica','normal');doc.setFontSize(8.5);
+    var nota='Los días hábiles se cuentan según la jornada pactada en el contrato'+(dh&&dh.sabado?'; en esta jornada el sábado es día hábil':'')+'. No se cuentan domingos ni festivos.';
+    doc.text(doc.splitTextToSize(nota,W-2*M),M,y);y+=10;
+    seccion('3. OBSERVACIONES');
+    var obs=gv('fMotivoVac')||'';doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','normal');doc.setFontSize(10);
+    var lo=doc.splitTextToSize(obs,W-2*M-2);doc.text(lo.slice(0,3),M+1,y);doc.setDrawColor(203,213,225);for(var k=0;k<3;k++)doc.line(M,y+1.5+k*6,W-M,y+1.5+k*6);y+=22;
+    seccion('4. FIRMAS DE APROBACIÓN');
+    var bw=(W-2*M-8)/3,roles=[['Colaborador',nombre],['Jefe directo',jefe.toUpperCase()],['Gestión Humana','']];
+    roles.forEach(function(r,i){var x=M+i*(bw+4);doc.setDrawColor(148,163,184);doc.roundedRect(x,y,bw,52,2,2);
+      doc.setTextColor.apply(doc,verde);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(r[0].toUpperCase(),x+bw/2,y+7,{align:'center'});
+      doc.setDrawColor(100,116,139);doc.line(x+5,y+28,x+bw-5,y+28);doc.setTextColor.apply(doc,gris);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text('Firma',x+bw/2,y+31.5,{align:'center'});
+      doc.setTextColor.apply(doc,tinta);doc.setFontSize(8);var nm=doc.splitTextToSize(r[1]||'Nombre: ______________________',bw-8);doc.text(nm.slice(0,2),x+4,y+38);
+      doc.setTextColor.apply(doc,gris);doc.text('C.C. ____________________',x+4,y+45.5);doc.text('Fecha: ____/____/______',x+4,y+50);});
+    y+=60;
+    doc.setTextColor.apply(doc,gris);doc.setFont('helvetica','normal');doc.setFontSize(7.8);
+    var legal='Conforme a los artículos 186 y 187 del Código Sustantivo del Trabajo, por cada año de servicio el trabajador tiene derecho a quince (15) días hábiles consecutivos de vacaciones remuneradas, cuya época se fija de común acuerdo con el empleador. Con la firma de este formato el colaborador solicita y el jefe directo y Gestión Humana autorizan el período indicado. El formato firmado se adjunta a la solicitud en la app de registro.';
+    doc.text(doc.splitTextToSize(legal,W-2*M),M,y);
+    doc.setDrawColor.apply(doc,verde);doc.setLineWidth(0.6);doc.line(M,268,W-M,268);doc.setFontSize(7.5);doc.text('Generado en la app de registro de AMG de Colombia SAS el '+fechaLarga(hoyIso)+'. Código '+cod+'.',M,272.5);
+    var nombreArch='Formato_vacaciones_'+nombre.split(/\s+/).slice(0,2).join('_')+'_'+ini+'.pdf';
+    doc.save(nombreArch);
+    bt.textContent='Formato descargado. Descargar de nuevo';
+  }catch(e){alert(e&&e.message?e.message:'No pudimos generar el formato. Intenta de nuevo.');bt.textContent='Descargar formato de vacaciones';}
+  bt.disabled=false;
+}
+
+var _soporteInc=null;
+function soporteIncElegido(inp){
+  var f=inp.files&&inp.files[0],txt=document.getElementById('incSopTxt'),q=document.getElementById('incSopQuitar');
+  _soporteInc=null;
+  if(!f){quitarSoporteInc();return;}
+  var tipoOk=/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)||/\.(pdf|jpe?g|png)$/i.test(f.name);
+  if(!tipoOk){alert('El soporte debe ser PDF, JPG o PNG.');inp.value='';return;}
+  if(f.size>5*1024*1024&&f.type==='application/pdf'){alert('El PDF supera los 5 MB. Comprime el archivo o toma una foto del documento.');inp.value='';return;}
+  txt.textContent='Preparando '+f.name+'...';
+  prepararSoporte(f).then(function(s){_soporteInc=s;txt.textContent='\u2713 '+f.name+' ('+Math.round(s.bytes/1024)+' KB)';q.style.display='inline-block';})
+    .catch(function(e){alert(e&&e.message?e.message:'No pudimos leer el archivo. Intenta con otro.');quitarSoporteInc();});
+}
+function quitarSoporteInc(){
+  _soporteInc=null;var inp=document.getElementById('fIncSoporte');if(inp)inp.value='';
+  var t=document.getElementById('incSopTxt');if(t)t.textContent='Adjunta el certificado de incapacidad de la EPS o la ARL';
+  var q=document.getElementById('incSopQuitar');if(q)q.style.display='none';
+}
+function calcIncap(){
+  var a=gv('fIncDesde'),b=gv('fIncHasta')||a,el=document.getElementById('incNotice');
+  if(!a){el.style.display='none';return;}
+  el.style.display='block';
+  if(b<a){el.className='notice warn';el.textContent='La fecha final no puede ser anterior a la inicial.';return;}
+  var n=Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1;
+  el.className='notice';el.textContent=n+(n===1?' dia':' dias')+' calendario de incapacidad.';
 }
 function quitarSoporte(){
   _soportePerm=null;
