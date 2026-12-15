@@ -322,7 +322,7 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;back
         <div class="notice">Limite legal: 15 dias habiles. Te notificaremos por correo.</div>
       </div>
       <div class="xtra" id="xPerm">
-        <div class="fg"><label class="lbl">Colaborador que toma el permiso</label><div class="sw"><select class="fs" id="fPermEmp"><option value="">Cargando colaboradores...</option></select></div></div>
+        <div class="fg"><label class="lbl">Colaborador que toma el permiso</label><div class="sw"><select class="fs" id="fPermEmp" onchange="calcPerm()"><option value="">Cargando colaboradores...</option></select></div></div>
         <div class="fg"><label class="lbl">Jefe directo que aprueba</label><div class="sw"><select class="fs" id="fApPerm"><option value="">Selecciona...</option></select></div></div>
         <div class="fg"><label class="lbl">Tipo de permiso</label><div class="sw"><select class="fs" id="fPermTipo">
           <option value="">Selecciona...</option>
@@ -709,7 +709,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbzRGq_Lak46XYufAb-5H6irZgq8HLc-C31pxjDtv2p73EyXt6wh5LWwwh6p183QH7G6/exec';
+var SU='https://script.google.com/macros/s/AKfycbw_kQq6aYkmqbF6Bl3MC9o6pnC_ZjiJJ-dM02s8-6VlpnhsozvJUWU5wQZZqHw02db-/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -923,8 +923,8 @@ var FEST_CO=['2026-01-01', '2026-01-12', '2026-03-23', '2026-04-02', '2026-04-03
 var _dhCache={},_dhTk=0;
 function dhCorreo(){var c=document.getElementById('fEmail').value.trim().toLowerCase();if(typeof aliasDB!=='undefined'&&aliasDB[c])c=aliasDB[c];return c;}
 function dhLocal(ini,fin){var out=[];if(!ini||!fin||fin<ini)return out;for(var d=new Date(ini+'T12:00:00');;d.setDate(d.getDate()+1)){var s=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(s>fin||out.length>370)break;if(d.getDay()!==0&&d.getDay()!==6&&FEST_CO.indexOf(s)<0)out.push(s);}return out;}
-function dhPedir(ini,fin,cb){
-  var c=dhCorreo(),k=c+'|'+ini+'|'+fin;
+function dhPedir(ini,fin,cb,correoOtro){
+  var c=correoOtro||dhCorreo(),k=c+'|'+ini+'|'+fin;
   if(_dhCache[k])return cb(_dhCache[k],true);
   cb({n:dhLocal(ini,fin).length,dias:dhLocal(ini,fin),sabado:false},false);
   if(!c||!navigator.onLine)return;
@@ -1507,11 +1507,12 @@ function calcPerm(){
     el.textContent=mn>0?('Permiso de '+(Math.round(mn/60*100)/100)+' horas.'):'La hora final debe ser posterior a la inicial.';
     el.style.display='block';
   } else {
-    var x=new Date(d1+'T00:00:00'), y=new Date(d2+'T00:00:00'), n=0;
-    if(y<x){el.textContent='La fecha final no puede ser anterior a la inicial.';el.style.display='block';return;}
-    for(var t=new Date(x);t<=y;t.setDate(t.getDate()+1)){var w=t.getDay();if(w!==0&&w!==6)n++;}
-    el.textContent='Permiso de '+n+' dia'+(n===1?'':'s')+' habil'+(n===1?'':'es')+'.';
-    el.style.display='block';
+    if(d2<d1){el.textContent='La fecha final no puede ser anterior a la inicial.';el.style.display='block';return;}
+    var ben=(gv('fPermEmp')||'').toLowerCase()||null;
+    dhPedir(d1,d2,function(r,real){
+      var n=r.n;el.textContent='Permiso de '+n+' dia'+(n===1?'':'s')+' habil'+(n===1?'':'es')+'.'+(real&&r.sabado?' En esta jornada el sabado es dia habil.':'');
+      el.style.display='block';
+    },ben);
   }
 }
 
