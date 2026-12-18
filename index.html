@@ -481,7 +481,26 @@ function idEquipo(){
   try{document.cookie='amg_eq='+v+';max-age=63072000;path=/;SameSite=Lax;Secure';}catch(e){}
   return v;
 }
+// Tercera copia del identificador en IndexedDB: algunas limpiezas del navegador borran el almacenamiento local y las
+// cookies pero no la base de datos del sitio. Ademas se pide al navegador que no borre los datos por falta de espacio.
+function eqIdb(modo,val){return new Promise(function(res){try{var rq=indexedDB.open('amg_eq',1);
+  rq.onupgradeneeded=function(){rq.result.createObjectStore('k');};
+  rq.onsuccess=function(){try{var db=rq.result,tx=db.transaction('k',modo==='w'?'readwrite':'readonly'),st=tx.objectStore('k');
+    if(modo==='w'){st.put(val,'id');tx.oncomplete=function(){db.close();res(val);};tx.onerror=function(){res('');};}
+    else{var g=st.get('id');g.onsuccess=function(){db.close();res(g.result||'');};g.onerror=function(){res('');};}}catch(e){res('');}};
+  rq.onerror=function(){res('');};}catch(e){res('');}});}
+var _eqRestaurado=null;
+function restaurarIdEquipo(){if(!_eqRestaurado)_eqRestaurado=restaurarIdEquipo0();return _eqRestaurado;}
+async function restaurarIdEquipo0(){
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  var ls='';try{ls=localStorage.getItem('amg_equipo_id')||'';}catch(e){}
+  var ck='';try{var m=document.cookie.match(/(?:^|;\s*)amg_eq=([A-Z0-9-]+)/);if(m)ck=m[1];}catch(e){}
+  var db=await eqIdb('r');
+  if(!ls&&!ck&&/^EQ-[A-Z0-9]{6,}$/.test(db)){try{localStorage.setItem('amg_equipo_id',db);}catch(e){}}
+  var v=idEquipo();if(v&&v!==db)await eqIdb('w',v);
+}
 async function infoDispositivo(){
+  try{await restaurarIdEquipo();}catch(e){}
   var ua=navigator.userAgent||'',tp=navigator.maxTouchPoints||0;
   var ipadOS=/Macintosh/.test(ua)&&tp>1;
   var tipo;
@@ -709,7 +728,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbx-NR0aSDZCFIhhn8XhbFmL3B9aIH_poMcd4cHAQmH3rTgHN5aj5xtH4gpzlBBPzr9o/exec';
+var SU='https://script.google.com/macros/s/AKfycbyY5tod4auMdoyOpj0Ozc4w4A7pbh9uB_yN9HQSBMZu97zleQVojMaUK1aa3z3cxWgu/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -1714,6 +1733,8 @@ async function enviarAlServidor(payload, timeoutMs){
     return JSON.parse(txt);
   } finally { if(tmr)clearTimeout(tmr); }
 }
+
+try{restaurarIdEquipo();}catch(e){}
 </script>
 <div id="photoModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);z-index:9999;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem">
   <div style="background:white;border-radius:20px;padding:1.5rem;max-width:360px;width:100%;text-align:center">
