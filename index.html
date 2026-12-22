@@ -728,7 +728,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(revisarPendientesOffline,1200);
 });
 
-var SU='https://script.google.com/macros/s/AKfycbyY5tod4auMdoyOpj0Ozc4w4A7pbh9uB_yN9HQSBMZu97zleQVojMaUK1aa3z3cxWgu/exec';
+var SU='https://script.google.com/macros/s/AKfycbzEBbphKaW_B68ow0qpP79khxnjo6OualKMn6-WyxKcsEXGyBtgEAPraRiiWSfhQOY/exec';
 var gLat=null,gLng=null,gAcc=null,gTs=0,tipo=null,otCb=null;
 var GPS_MAX_M=1000; // en celular no se acepta una ubicacion aproximada (peor que 1 km)
 function esCelularGPS(){var ua=navigator.userAgent||'';return /Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}
@@ -1146,6 +1146,7 @@ async function doSend(correo,vehiculo){
     try{ fpR=await fetch(fpUrl, fpCtrl?{signal:fpCtrl.signal}:{}); } finally { if(fpTmr)clearTimeout(fpTmr); }
     var fpD=JSON.parse(await fpR.text());
     _ofrecerLlave=(fpD.status==='ok'&&!fpD.alerta&&fpD.ofrecerLlave)?{correo:correo,did:payload.deviceId,tipo:payload.deviceTipo,det:payload.deviceDetalle}:null;
+    _avisoBorra=(fpD.status==='ok'&&fpD.borraDatos&&!_ofrecerLlave);
     var llaveOk='';
     if(fpD.status==='ok'&&fpD.alerta&&fpD.llave){
       // Su equipo principal con la llave activada: se valida con la huella, cara o PIN del equipo, sin foto
@@ -1219,10 +1220,20 @@ async function doSend(correo,vehiculo){
   document.getElementById('ovTime').textContent=ahora();
   document.getElementById('ov').classList.add('on');
   if(_ofrecerLlave){var oL=_ofrecerLlave;_ofrecerLlave=null;setTimeout(function(){ofrecerLlaveEquipo(oL);},1600);}
+  else if(_avisoBorra){_avisoBorra=false;setTimeout(avisoNavegadorBorra,1600);}
 }
 
 // ═══ Llave del equipo: huella, cara o PIN del propio celular o computador ═══
-var _ofrecerLlave=null;
+var _ofrecerLlave=null,_avisoBorra=false;
+// Aviso a la persona: su navegador esta borrando los datos de la app (incognito o app de limpieza)
+function avisoNavegadorBorra(){
+  try{if(sessionStorage.getItem('amg_aviso_borra'))return;sessionStorage.setItem('amg_aviso_borra','1');}catch(e){}
+  var m=document.getElementById('avisoBorra');if(!m){m=document.createElement('div');m.id='avisoBorra';m.className='crm';document.body.appendChild(m);}
+  m.innerHTML='<div class="crmc"><div class="crmh"><span>&#128241;</span><div><small>Para que no te pida foto</small><b>Tu celular esta borrando los datos de la app</b></div></div>'+
+    '<div class="crmb">Por eso la app no reconoce tu celular y te pide foto. Suele pasar cuando:<br>&bull; abres la app en una pestana de incognito,<br>&bull; tienes una app de limpieza o de ahorro de bateria que borra los datos de Chrome.<br><br>Abre la app desde el icono de tu pantalla de inicio o en una pestana normal de Chrome. Cuando tu registro salga sin foto, la app te ofrecera activar la huella del celular y quedara reconocido para siempre.</div>'+
+    '<button id="avisoBorraOk">Entendido</button></div>';
+  m.style.display='flex';document.getElementById('avisoBorraOk').onclick=function(){m.style.display='none';};
+}
 function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function deb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
 async function llaveDisponible(){try{return !!(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}catch(e){return false;}}
@@ -1237,12 +1248,12 @@ async function ofrecerLlaveEquipo(o){
   try{
     if(!o||!o.did||!(await llaveDisponible()))return;
     var k='amg_llave_no_'+o.correo,t=0;try{t=+localStorage.getItem(k)||0;}catch(e){}
-    if(t&&Date.now()-t<30*86400000)return;
+    if(t&&Date.now()-t<3*86400000)return;
     var esPc=o.tipo==='Computador',eq=esPc?'este computador':'este celular';
     var m=document.getElementById('llaveEquipo');
     if(!m){m=document.createElement('div');m.id='llaveEquipo';m.className='crm';document.body.appendChild(m);}
-    m.innerHTML='<div class="crmc"><div class="crmh"><span>&#128272;</span><div><small>Opcional</small><b>Activa la huella de '+eq+'</b></div></div>'+
-      '<div class="crmb">Si tu navegador o una app de limpieza borra los datos, te reconoceremos con la huella, la cara o el PIN de '+eq+' y no tendras que tomarte una foto.<br><br>Solo funciona en '+eq+', que es tu equipo registrado, y solo para ti.</div>'+
+    m.innerHTML='<div class="crmc"><div class="crmh"><span>&#128272;</span><div><small>Recomendado · un solo paso</small><b>Activa la huella de '+eq+'</b></div></div>'+
+      '<div class="crmb">Con un toque de tu huella, cara o PIN dejas '+eq+' reconocido para siempre: aunque el navegador o una app de limpieza borre los datos, o Chrome se actualice, no te volvera a pedir foto.<br><br>Tu huella no sale del celular: el sistema no la recibe ni la guarda.</div>'+
       '<button id="llaveSi">Activar</button><button class="sec" id="llaveNo">Ahora no</button></div>';
     m.style.display='flex';
     document.getElementById('llaveNo').onclick=function(){m.style.display='none';try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
@@ -1252,7 +1263,7 @@ async function ofrecerLlaveEquipo(o){
         var c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'AMG Registro'},
           user:{id:crypto.getRandomValues(new Uint8Array(16)),name:o.correo,displayName:o.correo},
           pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-          authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+          authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred',requireResidentKey:false},timeout:60000,attestation:'none'}});
         var r=await fetch(SU+'?action=registrarLlave&email='+encodeURIComponent(o.correo)+'&did='+encodeURIComponent(o.did)+'&tipo='+encodeURIComponent(o.tipo||'')+'&det='+encodeURIComponent(o.det||'')+'&cred='+encodeURIComponent(b64u(c.rawId)));
         var d=JSON.parse(await r.text());
         m.querySelector('.crmb').innerHTML=d.status==='ok'?'<b>Listo.</b> La huella de '+eq+' quedo activada.':'No se pudo activar: '+String(d.message||d.msg||'intenta mas tarde').replace(/[<>]/g,'');
